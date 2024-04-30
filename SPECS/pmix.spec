@@ -1,10 +1,12 @@
 Name:           pmix
 Version:        3.2.3
-Release:        3%{?dist}
+Release:        5%{?dist}
 Summary:        Process Management Interface Exascale (PMIx)
 License:        BSD
 URL:            https://pmix.org/
 Source0:        https://github.com/pmix/%{name}/releases/download/v%{version}/%{name}-%{version}.tar.bz2
+
+Patch1: 	0001-Do-not-follow-links-when-doing-chown.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -73,6 +75,8 @@ based starters (e.g., mpirun).
 %prep
 %setup -q -n %{name}-%{version}
 
+%patch1 -p1
+
 # touch lexer sources to recompile them
 find src -name \*.l -print -exec touch --no-create {} \;
 
@@ -83,6 +87,7 @@ find src -name \*.l -print -exec touch --no-create {} \;
     --sysconfdir=%{_sysconfdir}/%{name} \
     --disable-static \
     --disable-silent-rules \
+    --with-tests-examples \
     --enable-shared \
     --enable-pmi-backward-compatibility \
     --with-munge
@@ -98,6 +103,14 @@ find src -name \*.l -print -exec touch --no-create {} \;
 # remove libtool archives
 find %{buildroot} -name '*.la' | xargs rm -f
 
+# set up pmix self-test infra for install
+install -d -m 0755 %{buildroot}%{_datadir}/%{name}/test
+for f in pmix_client pmix_regex
+do
+  mv test/.libs/$f %{buildroot}%{_datadir}/%{name}/$f
+done
+mv test/.libs/pmix_test %{buildroot}%{_datadir}/%{name}/test/pmix_test
+
 %ldconfig_scriptlets
 %ldconfig_scriptlets devel
 
@@ -105,10 +118,13 @@ find %{buildroot} -name '*.la' | xargs rm -f
 %license LICENSE
 %doc README
 %dir %{_datadir}/%{name}
+%dir %{_datadir}/%{name}/test
 %dir %{_libdir}/%{name}
 %dir %{_sysconfdir}/%{name}
 %config(noreplace) %{_sysconfdir}/%{name}/*.conf
 %{_datadir}/%{name}/*.txt
+%{_datadir}/%{name}/pmix_*
+%{_datadir}/%{name}/test/pmix_test
 %{_libdir}/libmca_common_dstore.so.1*
 %{_libdir}/libpmix.so.2*
 %{_libdir}/%{name}/*.so
@@ -133,6 +149,14 @@ find %{buildroot} -name '*.la' | xargs rm -f
 %{_bindir}/*
 
 %changelog
+* Tue Nov 14 2023 Kamal Heib <kheib@redhat.com> - 3.2.3-5
+- Add pmix_test
+- Resolves: RHEL-3693
+
+* Thu Nov 02 2023 Kamal Heib <kheib@redhat.com> - 3.2.3-4
+- Fix CVE-2023-41915
+- Resolves: RHEL-3693
+
 * Mon Aug 09 2021 Mohan Boddu <mboddu@redhat.com> - 3.2.3-3
 - Rebuilt for IMA sigs, glibc 2.34, aarch64 flags
   Related: rhbz#1991688
