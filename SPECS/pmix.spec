@@ -1,10 +1,12 @@
 Name:           pmix
 Version:        2.2.5
-Release:        1%{?dist}
+Release:        3%{?dist}
 Summary:        Process Management Interface Exascale (PMIx)
 License:        BSD
 URL:            https://pmix.org/
 Source0:        https://github.com/pmix/%{name}/releases/download/v%{version}/%{name}-%{version}.tar.bz2
+
+Patch1: 	0001-Do-not-follow-links-when-doing-chown.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -49,6 +51,8 @@ developing applications that use %{name}.
 
 %prep
 %setup -q -n %{name}-%{version}
+
+%patch1 -p1
 
 echo touching lexer sources to recompile them ...
 find src -name \*.l -print -exec touch --no-create {} \;
@@ -173,6 +177,14 @@ EOF
 %{_libdir}/pkgconfig/*.pc
 
 %changelog
+* Tue Nov 14 2023 Kamal Heib <kheib@redhat.com> - 2.2.5-3
+- Add gating test
+- Resolves: RHEL-3692
+
+* Thu Nov 02 2023 Kamal Heib <kheib@redhat.com> - 2.2.5-2
+- Fix CVE-2023-41915
+- Resolves: RHEL-3692
+
 * Mon Oct 11 2021 Honggang Li <honli@redhat.com> - 2.2.5-1
 - Update to 2.2.5
 - Related: rhbz#2008513
